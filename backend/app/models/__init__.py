@@ -1,0 +1,128 @@
+from sqlalchemy import (
+    Column, Integer, String, Text,
+    ForeignKey, DateTime, JSON,
+    UniqueConstraint, func
+)
+
+from app.core.database import Base
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(100), nullable=False)
+    email = Column(
+        String(255), unique=True,
+        index=True, nullable=False
+    )
+    password_hash = Column(String(255), nullable=False)
+    role = Column(String(20), default="candidate", nullable=False)
+
+    preferences = Column(JSON, default=dict, nullable=False)
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
+
+
+class Job(Base):
+    __tablename__ = "jobs"
+
+    id = Column(Integer, primary_key=True)
+    title = Column(String(200), nullable=False)
+    company = Column(String(200), nullable=False)
+    location = Column(String(200), nullable=False)
+
+    description = Column(Text, nullable=False)
+    skills = Column(JSON, default=list, nullable=False)
+    experience_level = Column(String(100))
+
+    employment_type = Column(String(100))
+    apply_url = Column(Text)
+    source = Column(String(100), default="curated")
+    external_id = Column(String(255))
+
+    posted_at = Column(DateTime(timezone=True))
+    last_verified_at = Column(DateTime(timezone=True))
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint("source", "external_id"),
+    )
+
+
+class Resume(Base):
+    __tablename__ = "resumes"
+
+    id = Column(Integer, primary_key=True)
+
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False
+    )
+
+    filename = Column(String(255), nullable=False)
+    extracted_text = Column(Text, nullable=False)
+    pages = Column(JSON, default=list)
+    profile = Column(JSON, default=dict)
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
+
+
+class SavedJob(Base):
+    __tablename__ = "saved_jobs"
+
+    id = Column(Integer, primary_key=True)
+
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False
+    )
+
+    job_id = Column(
+        Integer,
+        ForeignKey("jobs.id", ondelete="CASCADE"),
+        nullable=False
+    )
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "job_id"),
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+
+    id = Column(Integer, primary_key=True)
+
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False
+    )
+
+    role = Column(String(20), nullable=False)
+    content = Column(Text, nullable=False)
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
