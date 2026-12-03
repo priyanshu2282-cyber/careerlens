@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     LLM_PROVIDER: str = "groq"
     GROQ_MODEL: str = "openai/gpt-oss-20b"
     GROK_MODEL: str = "grok-4.7"
+    GREENHOUSE_BOARDS: str = "cloudflare,databricks,gitlab"
 
 
 settings = Settings()

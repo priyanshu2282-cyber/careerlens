@@ -3,7 +3,8 @@ from sqlalchemy import (
     ForeignKey, DateTime, JSON,
     UniqueConstraint, func
 )
-
+from sqlalchemy import Boolean, true
+from pgvector.sqlalchemy import Vector
 from app.core.database import Base
 
 
@@ -38,7 +39,13 @@ class Job(Base):
     description = Column(Text, nullable=False)
     skills = Column(JSON, default=list, nullable=False)
     experience_level = Column(String(100))
-
+    embedding = Column(Vector(768),       nullable=True)
+    is_active = Column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default=true()
+    )
     employment_type = Column(String(100))
     apply_url = Column(Text)
     source = Column(String(100), default="curated")
