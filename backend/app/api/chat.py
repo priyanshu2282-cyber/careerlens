@@ -1,3 +1,4 @@
+from app.core.ai_usage import ai_request
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from app.core.database import get_db
@@ -21,7 +22,7 @@ def history_rows(db, user_id, limit):
     return list(reversed(rows))
 
 
-@router.post('')
+@router.post('', dependencies=[Depends(ai_request)])
 def chat(data: ChatRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if not data.consent_to_ai_processing:
         raise HTTPException(400, 'Consent required: Groq and Cloudflare may receive your question, recent chat, resume profile and retrieved job data')

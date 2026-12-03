@@ -1,4 +1,5 @@
 from alembic import context
+from sqlalchemy import text
 
 from app.core.database import Base, engine
 from app.core.config import settings
@@ -36,6 +37,7 @@ def run_migrations_online():
         )
 
         with context.begin_transaction():
+            connection.execute(text("SELECT pg_advisory_xact_lock(7310051)"))
             context.run_migrations()
 
 

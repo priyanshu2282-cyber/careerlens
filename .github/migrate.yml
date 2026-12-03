@@ -1,0 +1,43 @@
+name: Apply reviewed database release
+on:
+  workflow_dispatch:
+    inputs:
+      backup:
+        description: Identifier of the verified pre-release backup
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: careerlens-production-migrations
+  cancel-in-progress: false
+jobs:
+  migrate:
+    if: github.ref == 'refs/heads/main'
+    environment: production-database
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: backend/.python-version
+      - run: pip install -r requirements.txt
+      - name: Migrate with the owner credential and refresh runtime grants
+        env:
+          MIGRATION_URL: ${{ secrets.MIGRATION_URL }}
+          DATABASE_CA: ${{ secrets.DATABASE_CA }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$DATABASE_CA" > "$RUNNER_TEMP/db-ca.crt"
+          export PGSSLROOTCERT="$RUNNER_TEMP/db-ca.crt"
+          trap 'rm -f "$PGSSLROOTCERT"' EXIT
+          export DATABASE_URL="$MIGRATION_URL" APP_ENV=production AI_ENABLED=false
+          export ALLOWED_HOSTS=release.invalid FRONTEND_ORIGIN=https://release.invalid
+          export JWT_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          python -m alembic upgrade head
+          python -m alembic check
+          psql -X -v ON_ERROR_STOP=1 "${MIGRATION_URL/postgresql+psycopg:/postgresql:}" -f ../ops/runtime-role.sql

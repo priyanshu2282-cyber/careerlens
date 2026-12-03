@@ -1,3 +1,5 @@
+from app.ops.maintenance import maintenance_lock
+from app.core.ai_usage import ai_request
 from datetime import datetime, timedelta, timezone
 from sqlalchemy import case
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -121,10 +123,7 @@ def list_jobs(skill: str | None = Query(None, max_length=100), location: str | N
     if title:
         query = query.filter(Job.title.icontains(title, autoescape=True))
     if skill:
-        # MVP: exact normalized match; filter before pagination.
-        jobs = [j for j in query.order_by(Job.id.desc()).all() if normalize_skill(skill) in
-                {normalize_skill(s) for s in (j.skills or [])}]
-        return [job_response(j) for j in jobs[offset:offset+limit]]
+        query = query.filter(Job.normalized_skills.contains([normalize_skill(skill)]))
     return [job_response(j) for j in query.order_by(Job.id.desc()).offset(offset).limit(limit).all()]
 
 
@@ -152,7 +151,7 @@ def seed_jobs(admin: User = Depends(require_admin), db: Session = Depends(get_db
                ('Data Engineering Intern', ['Python','SQL','Spark'])]
     for i, (title, skills) in enumerate(samples):
         db.execute(insert(Job).values(title=title, company='Practice listing (not a real vacancy)',
-            location='Remote (example)', description='Practice role requiring ' + ', '.join(skills), skills=skills,
+            location='Remote (example)', description='Practice role requiring ' + ', '.join(skills), skills=skills, normalized_skills=[normalize_skill(s) for s in skills],
             source='curated', external_id=f'practice-{i}', experience_level='Entry level', employment_type='Internship',
             is_active=True).on_conflict_do_nothing(index_elements=['source','external_id']))
     db.commit()
@@ -160,6 +159,7 @@ def seed_jobs(admin: User = Depends(require_admin), db: Session = Depends(get_db
 
 
 @router.post('/jobs/live/sync')
+@maintenance_lock()
 def refresh_live(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     boards = list(dict.fromkeys(b.strip() for b in settings.GREENHOUSE_BOARDS.split(',') if b.strip()))[:5]
     if not boards:
@@ -183,7 +183,8 @@ def live_jobs(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)
     return [job_response(j) for j in query.order_by(Job.last_verified_at.desc(), Job.id).offset(offset).limit(limit).all()]
 
 
-@router.post('/jobs/index')
+@router.post('/jobs/index', dependencies=[Depends(ai_request)])
+@maintenance_lock()
 def index_jobs(limit: int = Query(24, ge=1, le=64), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     jobs = available_jobs(db).filter(
     Job.embedding.is_(None)
@@ -206,7 +207,7 @@ def index_jobs(limit: int = Query(24, ge=1, le=64), admin: User = Depends(requir
     return {'indexed': count, 'remaining': remaining}
 
 
-@router.post('/jobs/semantic-search')
+@router.post('/jobs/semantic-search', dependencies=[Depends(ai_request)])
 def semantic_search(data: SemanticRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if not data.consent_to_ai_processing:
         raise HTTPException(400, 'Consent required to send query to Cloudflare')
@@ -215,7 +216,7 @@ def semantic_search(data: SemanticRequest, user: User = Depends(get_current_user
     return [{**job_response(job), 'semantic_similarity': compatibility(distance, None)[0]} for job, distance in rows]
 
 
-@router.get("/recommendations")
+@router.get("/recommendations", dependencies=[Depends(ai_request)])
 def recommend(
     limit: int = Query(10, ge=1, le=50),
     live_only: bool = False,

@@ -3,7 +3,22 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "scripts": {"dev":"vite --host localhost --port 5173 --strictPort", "build":"vite build", "preview":"vite preview --host localhost", "test":"node --test src/api.test.js"},
-  "dependencies": {"react":"^19.0.0","react-dom":"^19.0.0","react-markdown":"^10.1.0","remark-gfm":"^4.0.1"},
-  "devDependencies": {"vite":"^6.4.0"}
+  "scripts": {
+    "dev": "vite --host localhost --port 5173 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --host localhost",
+    "test": "node --test src/api.test.js"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
+  },
+  "devDependencies": {
+    "vite": "^6.4.0"
+  },
+  "engines": {
+    "node": "24.x"
+  }
 }

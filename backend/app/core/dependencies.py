@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import decode_access_token
 from app.models import User
+from app.core.limits import limits
 
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -34,12 +35,13 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"}
         )
 
+    limits.check("user", user_id, 120)
     user = db.get(User, user_id)
 
-    if user is None:
+    if user is None or not user.active or user.token_version != payload.get("ver", 0):
         raise HTTPException(
             status_code=401,
-            detail="User not found"
+            detail="Session expired or account unavailable"
         )
 
     return user

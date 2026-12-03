@@ -5,9 +5,10 @@ import re
 from urllib.parse import urlsplit
 
 import httpx
+from sqlalchemy.orm import defer
 from sqlalchemy.dialects.postgresql import insert
 from app.models import Job
-from app.services.job_matching import detect_skills
+from app.services.job_matching import detect_skills, normalize_skill
 
 
 class TextParser(HTMLParser):
@@ -50,7 +51,7 @@ def sync_board(db, board):
             raise ValueError('Incomplete board response')
     now = datetime.now(timezone.utc)
     source = f'greenhouse:{board}'
-    existing = {j.external_id: j for j in db.query(Job).filter(Job.source == source).all()}
+    existing = {j.external_id: j for j in db.query(Job).options(defer(Job.embedding)).filter(Job.source == source).all()}
     seen = set()
     count = 0
     for post in posts:
@@ -65,7 +66,7 @@ def sync_board(db, board):
         location = str((post.get('location') or {}).get('name') or 'Not specified')[:200]
         skills = detect_skills(title + ' ' + description)
         values = dict(title=title, company=board, location=location, description=description,
-                      skills=skills, source=source, external_id=external_id, apply_url=url,
+                      skills=skills, normalized_skills=sorted({normalize_skill(s) for s in skills}), source=source, external_id=external_id, apply_url=url,
                       posted_at=parse_date(post.get('first_published')), last_verified_at=now,
                       is_active=True, employment_type='Internship' if re.search(r'\bintern(?:ship)?\b', title, re.I) else None)
         old = existing.get(external_id)

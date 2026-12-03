@@ -11,7 +11,11 @@ from app.core.security import (
     create_access_token
 )
 
-from app.models import User
+from app.models import User, Resume, ChatMessage, SavedJob
+from sqlalchemy import select
+from app.schemas.auth import PasswordConfirmation
+from app.core.config import settings
+from app.core.limits import limits
 
 from app.schemas.auth import (
     UserRegister,
@@ -36,6 +40,8 @@ def register(
     data: UserRegister,
     db: Session = Depends(get_db)
 ):
+    if not settings.ALLOW_REGISTRATION:
+        raise HTTPException(403, "Registration is closed. Use your assigned demo account.")
     email = data.email.lower()
 
     existing_user = db.query(User).filter(
@@ -77,11 +83,12 @@ def login(
     data: UserLogin,
     db: Session = Depends(get_db)
 ):
+    limits.check("login-account", data.email.lower(), 8)
     user = db.query(User).filter(
         User.email == data.email.lower()
     ).first()
 
-    if not user or not verify_password(
+    if not user or not user.active or not verify_password(
         data.password,
         user.password_hash
     ):
@@ -91,7 +98,7 @@ def login(
         )
 
     return {
-        "access_token": create_access_token(user.id),
+        "access_token": create_access_token(user.id, user.token_version),
         "token_type": "bearer"
     }
 
@@ -106,3 +113,27 @@ def admin_check(user: User = Depends(require_admin)):
     return {
         "message": "Admin access granted"
     }
+
+@router.post("/logout-all", status_code=204)
+def logout_all(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    db.query(User).filter_by(id=user.id).update({User.token_version: User.token_version + 1})
+    db.commit()
+
+
+@router.get("/export")
+def export_account(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    resume = db.query(Resume).filter_by(user_id=user.id).first()
+    return {"user": UserResponse.model_validate(user), "preferences": user.preferences,
+            "resume": {"filename": resume.filename, "pages": resume.pages, "profile": resume.profile} if resume else None,
+            "saved_job_ids": list(db.scalars(select(SavedJob.job_id).filter_by(user_id=user.id))),
+            "messages": [{"role": m.role, "content": m.content, "created_at": m.created_at} for m in
+                         db.scalars(select(ChatMessage).filter_by(user_id=user.id).order_by(ChatMessage.id))]}
+
+
+@router.delete("/me", status_code=204)
+def delete_account(data: PasswordConfirmation, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    limits.check("delete-account", user.id, 5)
+    if not verify_password(data.password, user.password_hash):
+        raise HTTPException(403, "Password confirmation failed")
+    db.delete(user)
+    db.commit()

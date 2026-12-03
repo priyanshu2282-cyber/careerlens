@@ -1,5 +1,10 @@
 import json
-import pymupdf
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+from threading import BoundedSemaphore
 
 from fastapi import HTTPException
 from pydantic import ValidationError
@@ -9,51 +14,33 @@ from app.services.llm import generate_json
 
 
 MAX_FILE_SIZE = 5 * 1024 * 1024
-MAX_PAGES = 10
-MAX_TEXT_LENGTH = 30000
+_pdf_slot = BoundedSemaphore(1)
+EMAIL = re.compile(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}")
+PHONE = re.compile(r"(?<!\w)(?:\+?\d[ ().-]*){9,14}\d(?!\w)")
 
 
 def extract_pdf(content: bytes):
     if not content.startswith(b"%PDF-"):
         raise HTTPException(400, "Invalid PDF file")
-
+    if not _pdf_slot.acquire(blocking=False):
+        raise HTTPException(429, "Another PDF is processing. Retry shortly.")
     try:
-        with pymupdf.open(stream=content, filetype="pdf") as doc:
-
-            if doc.needs_pass:
-                raise HTTPException(400, "Password protected PDF")
-
-            if len(doc) > MAX_PAGES:
-                raise HTTPException(400, "Maximum 10 pages allowed")
-
-            pages = [
-                {
-                    "page": index + 1,
-                    "text": page.get_text(sort=True).strip()
-                }
-                for index, page in enumerate(doc)
-            ]
-
-    except HTTPException:
-        raise
-
-    except Exception:
-        raise HTTPException(400, "Unable to read PDF")
-
-    extracted_text = "\n\n".join(
-        page["text"] for page in pages
-    )
-
-    if not extracted_text.strip():
-        raise HTTPException(
-            422,
-            "No readable text found. Upload a text-based PDF."
-        )
-
-    if len(extracted_text) > MAX_TEXT_LENGTH:
-        raise HTTPException(422, "Resume text is too long")
-
-    return extracted_text, pages
+        proc = subprocess.run([sys.executable, str(Path(__file__).with_name("pdf_worker.py"))],
+                              input=content, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                              timeout=15, check=True, env={"PATH": os.defpath, "OPENBLAS_NUM_THREADS": "1",
+                              "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")})
+        data = json.loads(proc.stdout)
+    except (subprocess.SubprocessError, ValueError):
+        raise HTTPException(422, "PDF exceeded processing limits or could not be read")
+    finally:
+        _pdf_slot.release()
+    if "error" in data:
+        raise HTTPException(data["status"], data["error"])
+    pages = data["pages"]
+    text = "\n\n".join(p["text"] for p in pages)
+    if not text.strip():
+        raise HTTPException(422, "No readable text found. Upload a text-based PDF.")
+    return text, pages
 
 
 def normalize(text: str):
@@ -131,7 +118,7 @@ Rules:
 """
 
     user_prompt = json.dumps(
-        {"resume_pages": pages},
+        {"resume_pages": [{"page": p["page"], "text": PHONE.sub("[phone]", EMAIL.sub("[email]", p["text"]))} for p in pages]},
         ensure_ascii=False
     )
 

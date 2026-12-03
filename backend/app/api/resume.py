@@ -1,3 +1,6 @@
+import hashlib
+from app.core.config import settings
+from app.core.ai_usage import ai_request
 from fastapi import (
     APIRouter,
     Depends,
@@ -69,6 +72,9 @@ def upload_resume(
     if len(content) > MAX_FILE_SIZE:
         raise HTTPException(413, "Maximum file size is 5 MB")
 
+    if settings.SYNTHETIC_RESUMES_ONLY and hashlib.sha256(content).hexdigest() != "c0e6a277ea115f869e2c137097ecc4af6278d7ff9d8b581a6c8e363a93a34d8f":
+        raise HTTPException(403, "This demo accepts the downloadable CareerLens sample PDF only")
+
     extracted_text, pages = extract_pdf(content)
 
     resume = db.query(Resume).filter(
@@ -107,7 +113,7 @@ def my_resume(
     return resume_response(resume)
 
 
-@router.post("/analyze")
+@router.post("/analyze", dependencies=[Depends(ai_request)])
 def analyze(
     data: AnalyzeRequest,
     user: User = Depends(get_current_user),

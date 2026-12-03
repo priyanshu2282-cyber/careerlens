@@ -20,3 +20,10 @@ uploads/
 # System
 .DS_Store
 Thumbs.db
+*.dump
+*.age
+*.pem
+!.python-version
+*.key
+.pgpass
+*.crt

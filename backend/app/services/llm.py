@@ -1,3 +1,5 @@
+from app.services.provider_http import provider_post
+from app.core.ai_usage import remaining_timeout
 import httpx
 
 from fastapi import HTTPException
@@ -44,14 +46,14 @@ def generate_json(system_prompt: str, user_prompt: str):
         raise HTTPException(503, f"{provider} API key is missing")
 
     try:
-        response = httpx.post(
+        response = provider_post(
             url,
             headers={
                 "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json"
             },
             json=payload,
-            timeout=90.0
+            timeout=remaining_timeout(75)
         )
 
         response.raise_for_status()

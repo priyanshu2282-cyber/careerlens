@@ -1,0 +1,22 @@
+name: Refresh employer jobs
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '27 */6 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: careerlens-job-maintenance
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: vars.MAINTENANCE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 ops/maintenance.py
+        env:
+          API_ORIGIN: ${{ vars.API_ORIGIN }}
+          MAINTENANCE_TOKEN: ${{ secrets.MAINTENANCE_TOKEN }}
+          INDEX_ENABLED: ${{ vars.INDEX_ENABLED || 'true' }}

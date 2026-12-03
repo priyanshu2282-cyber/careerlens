@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: careerlens-backend
+    runtime: python
+    plan: free
+    branch: main
+    rootDir: backend
+    buildCommand: python -m pip install -r requirements.txt
+    startCommand: python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1 --limit-concurrency 20 --timeout-graceful-shutdown 25 --no-access-log --no-server-header
+    healthCheckPath: /ready
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.16"
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: MAINTENANCE_TOKEN
+        generateValue: true
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "30"
+      - key: ALLOW_REGISTRATION
+        value: "false"
+      - key: SYNTHETIC_RESUMES_ONLY
+        value: "true"
+      - key: GROQ_API_KEY
+        sync: false
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"

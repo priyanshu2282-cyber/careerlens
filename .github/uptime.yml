@@ -1,0 +1,18 @@
+name: Check production health
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 */6 * * *'
+permissions:
+  contents: read
+jobs:
+  check:
+    if: vars.MONITORING_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 ops/smoke.py
+        env:
+          API_ORIGIN: ${{ vars.API_ORIGIN }}
+          FRONTEND_ORIGIN: ${{ vars.FRONTEND_ORIGIN }}

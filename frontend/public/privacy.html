@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf7f5">
+  <title>Privacy and demo terms | CareerLens</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "DM Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #0d0a10;
+      background: #faf7f5;
+      --ink: #0d0a10;
+      --line: #eadfd9;
+      --muted: #584f52;
+      --mint: #c3f0dc;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; line-height: 1.6; }
+    a { color: inherit; text-underline-offset: 0.2em; }
+    a:focus-visible { outline: 3px solid #6951a2; outline-offset: 4px; }
+    .wrap { width: min(65rem, calc(100% - 2.5rem)); margin-inline: auto; }
+    .topbar { border-bottom: 1px solid var(--line); }
+    .topbar .wrap {
+      min-height: 5rem; display: flex; align-items: center;
+      justify-content: space-between; gap: 1rem; padding-block: 0.8rem;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 0.65rem; font-weight: 700; font-size: 1.25rem; letter-spacing: -0.045em; }
+    .mark {
+      position: relative; display: grid; place-items: center; width: 2.5rem; height: 2.5rem;
+      background: var(--ink); color: white; border-radius: 0.8rem; font-weight: 800; font-size: 1.55rem;
+    }
+    .mark::after { content: "✦"; position: absolute; right: 0.3rem; top: 0.04rem; color: var(--mint); font-size: 0.8rem; }
+    .back { font-size: 0.875rem; font-weight: 600; padding-block: 0.65rem; }
+    main { padding-block: clamp(2.5rem, 6vw, 5rem); }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(2.4rem, 6vw, 4.25rem); font-weight: 550; line-height: 1.05; letter-spacing: -0.052em; }
+    .intro { max-width: 65ch; margin-top: 1.15rem; color: var(--muted); font-size: 1.0625rem; }
+    .layout { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: clamp(1.5rem, 5vw, 4rem); margin-top: 2.5rem; }
+    nav { align-self: start; position: sticky; top: 1.5rem; }
+    nav h2 { margin: 0 0 0.6rem; font-size: 1rem; }
+    nav ul { list-style: none; margin: 0; padding: 0; }
+    nav a { display: inline-block; padding-block: 0.5rem; font-size: 0.925rem; color: var(--muted); }
+    nav a:hover, .back:hover { color: #4c3177; }
+    .terms { min-width: 0; padding: 0 clamp(1.2rem, 4vw, 2.5rem); border: 1px solid var(--line); border-radius: 1.5rem; background: white; }
+    section { padding-block: 1.8rem; scroll-margin-top: 1rem; }
+    section + section { border-top: 1px solid var(--line); }
+    section h2 { font-size: 1.45rem; line-height: 1.25; letter-spacing: -0.035em; }
+    section p { max-width: 68ch; margin-top: 0.75rem; color: var(--muted); }
+    @media (max-width: 48rem) {
+      .layout { grid-template-columns: 1fr; gap: 1.25rem; margin-top: 1.75rem; }
+      nav { position: static; }
+      nav ul { display: flex; flex-wrap: wrap; gap: 0 1.15rem; }
+    }
+    @media print {
+      .topbar, nav { display: none; }
+      .wrap { width: 100%; }
+      main { padding: 0; }
+      .layout { display: block; }
+      .terms { border: 0; padding: 0; }
+      section { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <span class="brand"><span class="mark" aria-hidden="true">C</span>CareerLens</span>
+      <a class="back" href="/"><span aria-hidden="true">← </span>Return to CareerLens</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <h1>Privacy and demo terms</h1>
+    <p class="intro">Use your assigned account and the sample resume. Keep personal contact details, confidential employer information and sensitive questions out of the demo.</p>
+    <div class="layout">
+      <nav aria-labelledby="contents-heading">
+        <h2 id="contents-heading">On this page</h2>
+        <ul>
+          <li><a href="#stored-data">What the service stores</a></li>
+          <li><a href="#external-services">External services</a></li>
+          <li><a href="#your-controls">Your controls</a></li>
+          <li><a href="#using-results">Using results</a></li>
+        </ul>
+      </nav>
+      <div class="terms">
+        <section id="stored-data">
+          <h2>What the service stores</h2>
+          <p>CareerLens stores your account, password hash, extracted resume text and pages, analysis, saved jobs and chat history in PostgreSQL. The original PDF is processed temporarily.</p>
+          <p>Your browser keeps a sign-in token for the session. Request logs contain route names, status codes, timing and request IDs. Daily AI counters record a user ID and estimated usage.</p>
+        </section>
+        <section id="external-services">
+          <h2>External services</h2>
+          <p>With your consent, analysis sends extracted resume text to the configured provider (Groq or xAI). Chat uses Groq and can include recent messages, retrieved profile facts and job records.</p>
+          <p>Cloudflare receives search and recommendation text to generate embeddings. Employer listings are fetched from configured Greenhouse boards. Email and phone masking in resume analysis is best effort.</p>
+        </section>
+        <section id="your-controls">
+          <h2>Your controls</h2>
+          <p>Replace or delete your resume in Resume intelligence. Clear conversations in AI assistant and remove saved jobs from your shortlist. These controls are independent.</p>
+          <p>Account settings lets you export your data, revoke sessions and permanently delete your account from the application database. Backup copies may persist until the operator’s backup retention expires.</p>
+          <p>For account removal or an incident, contact the person who issued your invitation.</p>
+        </section>
+        <section id="using-results">
+          <h2>Using results</h2>
+          <p>AI suggestions can be incomplete. Verify requirements and availability on the employer’s application page. Practice listings are labelled. CareerLens does not apply on your behalf.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

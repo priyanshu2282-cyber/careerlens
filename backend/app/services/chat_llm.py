@@ -1,3 +1,5 @@
+from app.services.provider_http import provider_post
+from app.core.ai_usage import remaining_timeout
 import httpx
 from fastapi import HTTPException
 from app.core.config import settings
@@ -12,11 +14,14 @@ def groq_complete(messages, tools):
                'max_completion_tokens': 1500}
     if settings.GROQ_MODEL.startswith('openai/gpt-oss-'):
         payload['reasoning_effort'] = 'low'
-    try:
-        response = post_with_short_retry(lambda: httpx.post(
+    def send():
+        return provider_post(
             'https://api.groq.com/openai/v1/chat/completions',
             headers={'Authorization': f'Bearer {settings.GROQ_API_KEY}'},
-            json=payload, timeout=45.0))
+            json=payload, timeout=remaining_timeout(40))
+
+    try:
+        response = post_with_short_retry(send)
         choice = response.json()['choices'][0]
         if choice['finish_reason'] not in ('stop', 'tool_calls'):
             raise ValueError('Incomplete answer')

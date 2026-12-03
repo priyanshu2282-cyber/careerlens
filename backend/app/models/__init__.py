@@ -1,7 +1,10 @@
+from sqlalchemy import event
+from sqlalchemy.dialects.postgresql import ARRAY
+from app.services.job_matching import normalize_skill
 from sqlalchemy import (
     Column, Integer, String, Text,
     ForeignKey, DateTime, JSON,
-    UniqueConstraint, func
+    UniqueConstraint, func, Date, BigInteger, Index
 )
 from sqlalchemy import Boolean, true
 from pgvector.sqlalchemy import Vector
@@ -20,6 +23,8 @@ class User(Base):
     password_hash = Column(String(255), nullable=False)
     role = Column(String(20), default="candidate", nullable=False)
 
+    token_version = Column(Integer, nullable=False, server_default="0")
+    active = Column(Boolean, nullable=False, server_default=true())
     preferences = Column(JSON, default=dict, nullable=False)
 
     created_at = Column(
@@ -39,6 +44,7 @@ class Job(Base):
     description = Column(Text, nullable=False)
     skills = Column(JSON, default=list, nullable=False)
     experience_level = Column(String(100))
+    normalized_skills = Column(ARRAY(Text), nullable=False, server_default="{}")
     embedding = Column(Vector(768),       nullable=True)
     is_active = Column(
         Boolean,
@@ -61,6 +67,8 @@ class Job(Base):
 
     __table_args__ = (
         UniqueConstraint("source", "external_id"),
+        Index("ix_jobs_skill_lookup", "normalized_skills", postgresql_using="gin"),
+        Index("ix_jobs_active_verified", "is_active", "last_verified_at"),
     )
 
 
@@ -133,3 +141,16 @@ class ChatMessage(Base):
         DateTime(timezone=True),
         server_default=func.now()
     )
+
+class AIUsage(Base):
+    __tablename__ = "ai_usage"
+
+    day = Column(Date, primary_key=True)
+    actor = Column(String(48), primary_key=True)
+    units = Column(BigInteger, nullable=False)
+
+
+@event.listens_for(Job, "before_insert")
+@event.listens_for(Job, "before_update")
+def sync_normalized_skills(mapper, connection, job):
+    job.normalized_skills = sorted({normalize_skill(s) for s in job.skills or []})
