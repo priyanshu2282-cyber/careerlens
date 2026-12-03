@@ -1,10 +1,11 @@
 from datetime import datetime, timedelta, timezone
-
+from sqlalchemy import case
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import and_, or_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 import httpx
+from typing import Literal
 
 from app.core.config import settings
 from app.core.database import get_db
@@ -41,15 +42,73 @@ def gap_for(profile, job):
     return {**skill_gap(profile.get('technical_skills', []), job.skills or []),
             'skill_basis': 'detected job-description mentions (not verified requirements)' if job.source.startswith('greenhouse:') else 'admin-provided skills'}
 
+ROLE_PATTERNS = {
+    "software_engineering": (
+        r"\m(software (engineer|engineering|developer|development)"
+        r"|backend|back-end|back end|frontend|front-end|front end"
+        r"|full-stack|full stack|fullstack"
+        r"|web developer|SDE)\M"
+    ),
+    "backend": (
+        r"\m(backend|back-end|back end"
+        r"|Python developer|API developer)\M"
+    ),
+    "ai_ml": (
+        r"\m(AI|ML|machine learning|LLM"
+        r"|artificial intelligence)\M"
+    )
+}
 
-def vector_search(db, vector, limit=10, live_only=False, location=None):
-    distance = Job.embedding.cosine_distance(vector).label('distance')
-    query = available_jobs(db).filter(Job.embedding.is_not(None))
+RoleFamily = Literal[
+    "software_engineering",
+    "backend",
+    "ai_ml"
+]
+
+def vector_search(
+    db,
+    vector,
+    limit=10,
+    live_only=False,
+    location=None,
+    internship_only=False,
+    role_family=None
+):
+    distance = Job.embedding.cosine_distance(
+        vector
+    ).label("distance")
+
+    query = available_jobs(db).filter(
+        Job.embedding.is_not(None)
+    )
+
     if live_only:
-        query = query.filter(Job.source.like('greenhouse:%'))
+        query = query.filter(
+            Job.source.like("greenhouse:%")
+        )
+
     if location:
-        query = query.filter(Job.location.icontains(location, autoescape=True))
-    return query.add_columns(distance).order_by(distance, Job.id).limit(limit).all()
+        query = query.filter(
+            Job.location.icontains(
+                location, autoescape=True
+            )
+        )
+
+    if internship_only:
+        query = query.filter(
+            Job.employment_type == "Internship"
+        )
+
+    if role_family:
+        query = query.filter(
+            Job.title.op("~*")(
+                ROLE_PATTERNS[role_family]
+            )
+        )
+
+    return query.add_columns(distance).order_by(
+        distance, Job.id
+    ).limit(limit).all()
 
 
 @router.get('/jobs')
@@ -126,7 +185,15 @@ def live_jobs(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)
 
 @router.post('/jobs/index')
 def index_jobs(limit: int = Query(24, ge=1, le=64), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    jobs = available_jobs(db).filter(Job.embedding.is_(None)).order_by(Job.id).limit(limit).all()
+    jobs = available_jobs(db).filter(
+    Job.embedding.is_(None)
+    ).order_by(
+        case(
+            (Job.employment_type == "Internship", 0),
+            else_=1
+        ),
+        Job.id
+    ).limit(limit).all()
     count = 0
     for start in range(0, len(jobs), 8):
         batch = jobs[start:start+8]
@@ -148,21 +215,72 @@ def semantic_search(data: SemanticRequest, user: User = Depends(get_current_user
     return [{**job_response(job), 'semantic_similarity': compatibility(distance, None)[0]} for job, distance in rows]
 
 
-@router.get('/recommendations')
-def recommend(limit: int = Query(10, ge=1, le=50), live_only: bool = False,
-              location: str | None = Query(None, max_length=200), consent_to_ai_processing: bool = False,
-              user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+@router.get("/recommendations")
+def recommend(
+    limit: int = Query(10, ge=1, le=50),
+    live_only: bool = False,
+    location: str | None = Query(None, max_length=200),
+    consent_to_ai_processing: bool = False,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    internship_only: bool = False,
+    role_family: RoleFamily | None = None,
+    target_query: str = ""
+):
     if not consent_to_ai_processing:
-        raise HTTPException(400, 'Consent required to send resume skills and suggested roles to Cloudflare')
+        raise HTTPException(
+            400,
+            "Consent required for AI processing"
+        )
+
     profile = profile_for(db, user.id)
-    text = 'Skills: ' + ', '.join(profile.get('technical_skills', [])) + '; Roles: ' + ', '.join(profile.get('suitable_roles', []))
+
+    text = (
+        "Target role: " + target_query[:500]
+        + "; Skills: "
+        + ", ".join(
+            profile.get("technical_skills", [])
+        )
+        + "; Suitable roles: "
+        + ", ".join(
+            profile.get("suitable_roles", [])
+        )
+    )
+
     vector = embed_texts([text])[0]
+
     results = []
-    for job, distance in vector_search(db, vector, 100, live_only, location):
+
+    for job, distance in vector_search(
+        db,
+        vector,
+        100,
+        live_only,
+        location,
+        internship_only=internship_only,
+        role_family=role_family
+    ):
         gap = gap_for(profile, job)
-        semantic, score = compatibility(distance, gap['skill_coverage'])
-        results.append({**job_response(job), **gap, 'semantic_similarity': semantic, 'match_score': score})
-    return sorted(results, key=lambda item: (-item['match_score'], item['id']))[:limit]
+
+        semantic, score = compatibility(
+            distance,
+            gap["skill_coverage"]
+        )
+
+        results.append({
+            **job_response(job),
+            **gap,
+            "semantic_similarity": semantic,
+            "match_score": score
+        })
+
+    return sorted(
+        results,
+        key=lambda item: (
+            -item["match_score"],
+            item["id"]
+        )
+    )[:limit]
 
 
 @router.get('/jobs/{job_id}')

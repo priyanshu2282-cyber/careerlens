@@ -1,0 +1,30 @@
+import httpx
+from fastapi import HTTPException
+from app.core.config import settings
+
+
+def groq_complete(messages, tools):
+    if not settings.GROQ_API_KEY:
+        raise HTTPException(503, 'Groq API key is missing')
+    try:
+        response = httpx.post('https://api.groq.com/openai/v1/chat/completions',
+            headers={'Authorization': f'Bearer {settings.GROQ_API_KEY}'},
+            json={'model': settings.GROQ_MODEL, 'messages': messages,
+                  'tools': tools, 'tool_choice': 'auto', 'parallel_tool_calls': False,
+                  'reasoning_effort': 'low',
+                  'max_completion_tokens': 1500}, timeout=45.0)
+        response.raise_for_status()
+        choice = response.json()['choices'][0]
+        if choice['finish_reason'] not in ('stop', 'tool_calls'):
+            raise ValueError('Incomplete answer')
+        msg = choice['message']
+        if not isinstance(msg, dict):
+            raise ValueError('Invalid message')
+        return msg
+    except httpx.TimeoutException:
+        raise HTTPException(504, 'Career agent provider timed out')
+    except httpx.HTTPStatusError as exc:
+        code = exc.response.status_code
+        raise HTTPException(503 if code == 429 else 502, f'Career agent provider HTTP {code}')
+    except (httpx.RequestError, ValueError, KeyError, IndexError, TypeError):
+        raise HTTPException(502, 'Invalid career agent provider response')
