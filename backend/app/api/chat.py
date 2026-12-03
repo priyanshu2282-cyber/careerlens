@@ -7,6 +7,10 @@ from app.schemas.chat import ChatRequest
 from app.agents.career import build_tools
 from app.agents.loop import SYSTEM, AgentError, run_loop
 from app.services.chat_llm import groq_complete
+from app.services.agent_safety import (
+    GROUNDING_RULES,
+    guard_result
+)
 
 router = APIRouter(prefix='/chat', tags=['AI Career Agent'])
 
@@ -22,12 +26,25 @@ def chat(data: ChatRequest, user: User = Depends(get_current_user), db: Session 
     if not data.consent_to_ai_processing:
         raise HTTPException(400, 'Consent required: Groq and Cloudflare may receive your question, recent chat, resume profile and retrieved job data')
     uid = user.id
-    history = [{'role': m.role, 'content': m.content[:3000]} for m in history_rows(db, uid, 12)]
+    history = [{'role': m.role, 'content': m.content[:1200]} for m in history_rows(db, uid, 6)]
     db.commit()
     tools = build_tools(db, user)
     try:
-        result = run_loop([{'role': 'system', 'content': SYSTEM}, *history,
-                           {'role': 'user', 'content': data.message}], tools, groq_complete)
+        result = run_loop([
+            {
+                'role': 'system',
+                'content': SYSTEM + "\n" + GROUNDING_RULES
+            },
+            *history,
+            {
+                'role': 'user',
+                'content': data.message
+            }
+        ],
+            tools,
+            groq_complete
+        )
+        result = guard_result(result)
     except AgentError as exc:
         db.rollback()
         raise HTTPException(502, str(exc))
