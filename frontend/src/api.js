@@ -1,28 +1,56 @@
-export const BASE = (import.meta.env?.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+const base = (import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/$/, "");
+
+// Build "?a=1&b=2" from an object, skipping empty values.
 export function query(params = {}) {
-  const search = new URLSearchParams();
-  for (const [key, val] of Object.entries(params)) if (val !== '' && val !== null && val !== undefined) search.set(key, String(val));
-  return search.size ? `?${search}` : '';
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && v !== "" && v !== false) q.set(k, String(v));
+  }
+  const s = q.toString();
+  return s ? "?" + s : "";
 }
-export function safeLink(value) {
-  try {const url = new URL(value); return ['http:', 'https:'].includes(url.protocol) ? url.href : null;} catch {return null;}
+
+// Only allow http(s) links (blocks javascript: / data: URLs coming from job data or LLM output).
+export function safeLink(href) {
+  if (!href || typeof href !== "string") return null;
+  try {
+    const u = new URL(href);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.href : null;
+  } catch {
+    return null;
+  }
 }
-export function detailMessage(detail) {
-  if (typeof detail === 'string') return detail;
-  if (Array.isArray(detail)) return detail.map(x => `${(x.loc || []).join('.')}: ${x.msg || 'Invalid input'}`).join('; ');
-  if (detail && typeof detail === 'object') return detail.message || JSON.stringify(detail);
-  return '';
-}
-export class ApiError extends Error { constructor(status, message) {super(message);this.status = status;} }
-export async function request(path, {token, method='GET', body, signal}={}) {
-  const headers = {Accept:'application/json'};
-  if (token) headers.Authorization = `Bearer ${token}`;
-  const form = typeof FormData !== 'undefined' && body instanceof FormData;
-  if (body !== undefined && !form) headers['Content-Type']='application/json';
+
+export async function request(path, { token, method = "GET", body, file } = {}) {
+  const headers = token ? { Authorization: "Bearer " + token } : {};
+  let payload;
+  if (file) {
+    payload = new FormData();
+    payload.append("file", file);
+  } else if (body instanceof FormData) {
+    payload = body; // browser sets the multipart boundary itself
+  } else if (body) {
+    headers["Content-Type"] = "application/json";
+    payload = JSON.stringify(body);
+  }
   let response;
-  try {response = await fetch(BASE+path, {method, headers, body: body === undefined ? undefined : form ? body : JSON.stringify(body), signal});}
-  catch(e) {if (e.name === 'AbortError') throw e; throw new ApiError(0,'Cannot reach the backend. Check FastAPI and the configured API URL.');}
-  const data = await response.json().catch(()=>null);
-  if (!response.ok) throw new ApiError(response.status, detailMessage(data?.detail) || `Request failed (${response.status})`);
+  try {
+    response = await fetch(base + path, { method, headers, body: payload });
+  } catch {
+    throw new Error("Could not reach the CareerLens API. Check the API URL or retry after the server starts.");
+  }
+  if (response.status === 204) return null;
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const detail = data.detail;
+    if (response.status === 401 && token) window.dispatchEvent(new Event("session-expired"));
+    const err = new Error(
+      Array.isArray(detail)
+        ? detail.map((e) => (e.loc || []).at(-1) + " · " + e.msg).join("\n")
+        : detail || "Request failed (" + response.status + "). Please retry.",
+    );
+    err.status = response.status;
+    throw err;
+  }
   return data;
 }

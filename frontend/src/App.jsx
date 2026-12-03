@@ -1,0 +1,28 @@
+import React from 'react';
+import {useState,useEffect,useCallback} from 'react';
+import {request} from './api.js';
+import {icons} from './constants.js';
+import {ErrorBox} from './components/common.jsx';
+import Brand from './components/Brand.jsx';
+import JobDetail from './components/JobDetail.jsx';
+import Auth from './pages/Auth.jsx';
+import Dashboard from './pages/Dashboard.jsx';
+import Resume from './pages/Resume.jsx';
+import Jobs from './pages/Jobs.jsx';
+import Recommendations from './pages/Recommendations.jsx';
+import Saved from './pages/Saved.jsx';
+import Assistant from './pages/Assistant.jsx';
+import Admin from './pages/Admin.jsx';
+export default function App(){const [token,setToken]=useState(()=>sessionStorage.getItem('cl_token')||''),[user,setUser]=useState(null),[page,setPage]=useState('Dashboard'),[starting,setStarting]=useState(!!token),[startError,setStartError]=useState(''),[selected,setSelected]=useState(null),[saved,setSaved]=useState([]),[savedError,setSavedError]=useState('');
+ const logout=useCallback(()=>{sessionStorage.removeItem('cl_token');setToken('');setUser(null);setSaved([]);setSelected(null);setPage('Dashboard');setStarting(false);setStartError('')},[]);
+ const api=useCallback(async(path,opt={})=>{try{return await request(path,{...opt,token})}catch(e){if(e.status===401)logout();throw e}},[token,logout]);
+ const login=async t=>{const u=await request('/auth/me',{token:t});sessionStorage.setItem('cl_token',t);setToken(t);setUser(u);setPage(u.role==='admin'?'Admin':'Dashboard');setStarting(false)};
+ useEffect(()=>{if(!token)return;let active=true;api('/auth/me').then(u=>{if(active){setUser(u);setStarting(false)}}).catch(e=>{if(active){setStartError(e.message);setStarting(false)}});return()=>{active=false}},[token,api]);
+ const refreshSaved=useCallback(async()=>{try{const rows=await api('/saved-jobs');setSaved(rows);setSavedError('')}catch(e){setSavedError(e.message)}},[api]);
+ useEffect(()=>{if(user)refreshSaved()},[user,refreshSaved]);
+ const toggle=async j=>{const isSaved=saved.some(x=>x.id===j.id);await api(isSaved?`/saved-jobs/${j.id}`:'/saved-jobs',{method:isSaved?'DELETE':'POST',body:isSaved?undefined:{job_id:j.id}});await refreshSaved()};
+ if(starting)return <div className="center-screen">Loading CareerLens…</div>;
+ if(!user&&token&&startError)return <div className="center-screen"><ErrorBox error={startError}/><button onClick={logout}>Return to sign in</button></div>;
+ if(!user)return <Auth onLogin={login}/>;
+ const go=p=>{setPage(p);setSelected(null)};const props={api,saved,toggle,onDetail:setSelected,go};
+ return <div className="shell"><aside><Brand/><div className="nav-label">WORKSPACE</div><nav>{Object.keys(icons).filter(x=>x!=='Admin'||user.role==='admin').map(x=><button key={x} className={page===x?'nav active':'nav'} onClick={()=>go(x)}><span>{icons[x]}</span>{({Resume:'Resume intelligence',Jobs:'Job discovery',Saved:'Saved jobs',Assistant:'AI assistant',Admin:'Admin panel'})[x]||x}</button>)}</nav><div className="side-bottom"><div className="userbox"><div className="avatar">{user.name?.[0]?.toUpperCase()||'U'}</div><div><b>{user.name}</b><small>{user.role}</small></div></div><button onClick={logout} className="nav">↪ Sign out</button></div></aside><main><div className="topbar"><span>Workspace / <b>{page}</b></span><span className="status">● {user.role} account</span></div><div className="content"><ErrorBox error={savedError}/>{page==='Dashboard'&&<Dashboard {...props} user={user}/>} {page==='Resume'&&<Resume api={api}/>} {page==='Jobs'&&<Jobs {...props}/>} {page==='Recommendations'&&<Recommendations {...props}/>} {page==='Saved'&&<Saved {...props}/>} {page==='Assistant'&&<Assistant {...props}/>} {page==='Admin'&&user.role==='admin'&&<Admin api={api}/>}</div></main>{selected&&<JobDetail key={selected.id} job={selected} {...props} onClose={()=>setSelected(null)}/>}</div>}
