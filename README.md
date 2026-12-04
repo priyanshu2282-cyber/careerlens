@@ -1,6 +1,6 @@
-# CareerLens
+# Strivelens
 
-CareerLens is a React and FastAPI career assistant with PostgreSQL and pgvector. Candidates can analyze a resume, browse employer listings, search by meaning, see skill gaps, save jobs and chat about retrieved records. Administrators manage listings and refresh the search index.
+Strivelens is a React and FastAPI career assistant with PostgreSQL and pgvector. Candidates can analyze a resume, browse employer listings, search by meaning, see skill gaps, save jobs and chat about retrieved records. Administrators manage listings and refresh the search index.
 
 **Deploying this ZIP for the first time? Start with [the deployment guide](docs/deployment.md).** It covers an existing database upgrade, a clean Supabase demo database, Render, Vercel, CI, scheduled jobs, private backups and rollback.
 

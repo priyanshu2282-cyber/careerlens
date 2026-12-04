@@ -1,4 +1,4 @@
-# CareerLens deployment guide
+# Strivelens deployment guide
 
 Use a dedicated Supabase demo database, one Render web service with one Uvicorn worker, and a Vercel frontend. The ZIP contains the application, migrations and release workflows. Your provider accounts supply the credentials, public URLs, release approvals and external monitoring destinations.
 
@@ -25,8 +25,8 @@ python -m app.ops.create_account --role candidate
 
 Use a separate candidate account per reviewer. Both account commands prompt for a password privately. The CLI refuses to promote or overwrite an existing account.
 
-6. As database owner, execute `ops/runtime-role.sql` **after migrations**. From psql use `\i /path/to/ops/runtime-role.sql` and `\password careerlens_runtime`. Reapply the grants after subsequent migrations and after restores. The runtime role can serve application traffic. Migrations, manual role changes and admin creation use the owner. The script enables RLS, revokes default client table access and permits the backend role to access application records. User-to-user authorization is enforced by the API. The script also revokes PUBLIC schema creation and is intended for a dedicated database.
-7. Build a second connection URL for `careerlens_runtime` using the pooler's format for that custom role. Use this URL only for the running web service. Save an initial encrypted backup. Never submit real secrets to issue trackers or commit them to the repository.
+6. As database owner, execute `ops/runtime-role.sql` **after migrations**. From psql use `\i /path/to/ops/runtime-role.sql` and `\password strivelens_runtime`. Reapply the grants after subsequent migrations and after restores. The runtime role can serve application traffic. Migrations, manual role changes and admin creation use the owner. The script enables RLS, revokes default client table access and permits the backend role to access application records. User-to-user authorization is enforced by the API. The script also revokes PUBLIC schema creation and is intended for a dedicated database.
+7. Build a second connection URL for `strivelens_runtime` using the pooler's format for that custom role. Use this URL only for the running web service. Save an initial encrypted backup. Never submit real secrets to issue trackers or commit them to the repository.
 
 ## 3. Configure the hosts
 
@@ -94,7 +94,7 @@ set -o pipefail
 age -d -i /private/restore-identity.txt backup.dump.age | pg_restore --single-transaction --exit-on-error --no-owner --no-acl -d "$PGDATABASE"
 ```
 
-Alternatively decrypt with `python ops/age_stream.py --identity-file /private/restore-identity.txt < backup.dump.age`. Reapply the runtime role SQL, configure the isolated runtime password and verify `/ready`, record counts, a login, a saved job and a sample resume. If restoring a pre-upgrade backup, apply later migrations only after checking the recovered data. These exports cover CareerLens tables. Supabase Auth, Storage, other schemas, provider secrets and other projects require their own recovery process.
+Alternatively decrypt with `python ops/age_stream.py --identity-file /private/restore-identity.txt < backup.dump.age`. Reapply the runtime role SQL, configure the isolated runtime password and verify `/ready`, record counts, a login, a saved job and a sample resume. If restoring a pre-upgrade backup, apply later migrations only after checking the recovered data. These exports cover Strivelens tables. Supabase Auth, Storage, other schemas, provider secrets and other projects require their own recovery process.
 
 For an application-only failure, pause scheduled jobs, preserve the failing commit and logs, and switch the frontend/backend to a verified compatible release. If schemas diverge, rehearse the code rollback and migration in the restored database before directing traffic there. Do not downgrade or overwrite a live database as the first response. In a credential incident, disable the affected feature, rotate the provider/runtime credential, update the relevant environments, redeploy and check usage. Rotating the JWT key invalidates all existing sessions. An owner can suspend an account by setting `users.active=false` and incrementing `token_version`.
 

@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: careerlens-production-migrations
+  group: strivelens-production-migrations
   cancel-in-progress: false
 jobs:
   migrate:

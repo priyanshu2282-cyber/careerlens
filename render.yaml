@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: careerlens-backend
+    name: strivelens-backend
     runtime: python
     plan: free
     branch: main

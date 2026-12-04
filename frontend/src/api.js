@@ -56,7 +56,7 @@ export async function request(path, { token, method = "GET", body, file } = {}) 
     }
   } catch {
     throw new Error(method === 'GET'
-      ? 'CareerLens could not reach the API. The server may be waking up. Please retry.'
+      ? 'Strivelens could not reach the API. The server may be waking up. Please retry.'
       : 'Connection interrupted. Check your workspace before submitting again.');
   }
   if (response.status === 204) return null;

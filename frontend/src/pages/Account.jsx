@@ -10,7 +10,7 @@ export default function Account({api, logout}) {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:'application/json'}));
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'careerlens-account.json';
+    link.download = 'strivelens-account.json';
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -22,7 +22,7 @@ export default function Account({api, logout}) {
       await api('/auth/logout-all', {method:'POST'}); logout();
     })}>Sign out on all devices</button></section>
     <section className="panel"><h2>Delete account</h2><p>This permanently removes your account, resume, saved jobs and chat history from the application database.</p>
-    <form onSubmit={e => {e.preventDefault(); if (confirm('Permanently delete your CareerLens account and its saved data?')) task.run(async () => {
+    <form onSubmit={e => {e.preventDefault(); if (confirm('Permanently delete your Strivelens account and its saved data?')) task.run(async () => {
       await api('/auth/me', {method:'DELETE', body:{password}}); logout();
     });}}><label>Confirm password<input required type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)}/></label>
     <button className="danger" disabled={!password || task.busy}>Delete my account</button></form></section>

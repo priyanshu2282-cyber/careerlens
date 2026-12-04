@@ -7,7 +7,7 @@ set -euo pipefail
 : "${BACKUP_DIR:?Set a private backup destination}"
 umask 077
 mkdir -p -- "$BACKUP_DIR"
-tmp=$(mktemp "$BACKUP_DIR/.careerlens.XXXXXXXX")
+tmp=$(mktemp "$BACKUP_DIR/.strivelens.XXXXXXXX")
 trap 'rm -f -- "$tmp"' EXIT
 revision=$(psql -XAtq -v ON_ERROR_STOP=1 -c "SELECT version_num FROM public.alembic_version")
 [[ "$revision" =~ ^[[:alnum:]_]+$ ]] || { echo 'Cannot identify schema revision' >&2; exit 1; }
@@ -23,6 +23,6 @@ else
   encrypt=(python3 "$(dirname "$0")/age_stream.py" --recipient "$AGE_RECIPIENT")
 fi
 pg_dump -Fc --data-only --no-owner --no-acl "${args[@]}" | "${encrypt[@]}" > "$tmp"
-out="$BACKUP_DIR/careerlens-${revision}-$(date -u +%Y%m%dT%H%M%SZ)-${tmp##*.}.dump.age"
+out="$BACKUP_DIR/strivelens-${revision}-$(date -u +%Y%m%dT%H%M%SZ)-${tmp##*.}.dump.age"
 mv -- "$tmp" "$out"
 echo "Encrypted backup created at $out"

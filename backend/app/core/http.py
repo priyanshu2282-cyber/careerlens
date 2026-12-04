@@ -10,7 +10,7 @@ from starlette.responses import JSONResponse
 from app.core.config import settings
 from app.core.limits import limits
 
-log = logging.getLogger("careerlens")
+log = logging.getLogger("strivelens")
 if not log.handlers:
     log.addHandler(logging.StreamHandler())
 log.setLevel(settings.LOG_LEVEL)

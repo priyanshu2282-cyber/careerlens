@@ -17,7 +17,7 @@ from app.core.database import engine
 from app.core.dependencies import require_admin
 from app.core.http import RequestControls
 
-app = FastAPI(title="CareerLens", version="1.0.0", docs_url=None if settings.hosted else "/docs",
+app = FastAPI(title="Strivelens", version="1.0.0", docs_url=None if settings.hosted else "/docs",
               redoc_url=None if settings.hosted else "/redoc", openapi_url=None if settings.hosted else "/openapi.json")
 for router in (auth.router, resume.router, jobs.router, chat.router, maintenance.router):
     app.include_router(router)
@@ -45,12 +45,12 @@ async def database_error(request, exc):
 
 @app.get("/")
 def root():
-    return {"message": "Welcome to CareerLens"}
+    return {"message": "Welcome to Strivelens"}
 
 
 @app.get("/health")
 def health():
-    return {"status": "healthy", "application": "CareerLens"}
+    return {"status": "healthy", "application": "Strivelens"}
 
 
 @app.get("/ready")

@@ -22,7 +22,7 @@ from app.main import app
 from app.models import AIUsage, User
 
 ROOT = Path(__file__).resolve().parents[2]
-SAMPLE = (ROOT / "frontend/public/careerlens-sample.pdf").read_bytes()
+SAMPLE = (ROOT / "frontend/public/strivelens-sample.pdf").read_bytes()
 client = TestClient(app)
 
 

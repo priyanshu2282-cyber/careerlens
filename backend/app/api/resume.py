@@ -73,7 +73,7 @@ def upload_resume(
         raise HTTPException(413, "Maximum file size is 5 MB")
 
     if settings.SYNTHETIC_RESUMES_ONLY and hashlib.sha256(content).hexdigest() != "c0e6a277ea115f869e2c137097ecc4af6278d7ff9d8b581a6c8e363a93a34d8f":
-        raise HTTPException(403, "This demo accepts the downloadable CareerLens sample PDF only")
+        raise HTTPException(403, "This demo accepts the downloadable Strivelens sample PDF only")
 
     extracted_text, pages = extract_pdf(content)
 

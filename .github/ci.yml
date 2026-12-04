@@ -1,4 +1,4 @@
-name: CareerLens CI
+name: Strivelens CI
 on: [push, pull_request]
 permissions:
   contents: read
@@ -10,14 +10,14 @@ jobs:
         image: pgvector/pgvector:pg16
         env:
           POSTGRES_PASSWORD: ci_only
-          POSTGRES_DB: careerlens_ci
+          POSTGRES_DB: strivelens_ci
         ports: ['5432:5432']
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 12
     defaults:
       run:
         working-directory: backend
     env:
-      DATABASE_URL: postgresql+psycopg://postgres:ci_only@localhost:5432/careerlens_ci
+      DATABASE_URL: postgresql+psycopg://postgres:ci_only@localhost:5432/strivelens_ci
       JWT_SECRET_KEY: isolated-ci-test-key
       INTEGRATION_DATABASE: '1'
     steps:
