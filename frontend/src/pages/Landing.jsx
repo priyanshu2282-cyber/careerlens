@@ -66,32 +66,24 @@ const CHECKS = [
   'You can export your data, sign out everywhere or delete your account from settings.',
 ];
 
-function Logo({small}) {
-  return (
-    <span className={'lp-logo' + (small ? ' lp-logo-sm' : '')}>
-      C{!small && <Sparkle fill="#c3f0dc" />}
-    </span>
-  );
-}
-
-function Header({onSignIn}) {
+function Header({onSignIn, onSignUp}) {
   return (
     <header className="lp-header lp-rise">
-      <a className="lp-brand" href="#top" aria-label="Strivelens home">
-        <Logo />
-        <span className="lp-brand-text"><b>Strivelens</b><small>CAREER INTELLIGENCE</small></span>
+      <a className="lp-brand" href="#top" aria-label="StriveLens home">
+        <img className="lp-logo-img" src="/strivelens-logo.png" alt="StriveLens, career intelligence" />
       </a>
       <nav className="lp-links" aria-label="Primary" style={{flexDirection: 'row'}}>
         <a href="#features">Features</a>
         <a href="#how">How it works</a>
         <a href="#trust">Why trust it</a>
-        <button type="button" className="lp-btn lp-btn-dark" onClick={onSignIn}>Sign in</button>
+        <button type="button" className="lp-btn lp-btn-light lp-btn-sm" onClick={onSignIn}>Sign in</button>
+        <button type="button" className="lp-btn lp-btn-dark" onClick={onSignUp}>Sign up</button>
       </nav>
     </header>
   );
 }
 
-function Hero({onSignIn}) {
+function Hero({onSignUp}) {
   return (
     <section className="lp-hero">
       <div className="lp-orb lp-orb-a" aria-hidden="true" />
@@ -104,7 +96,7 @@ function Hero({onSignIn}) {
           that stays grounded in real data, not guesses.
         </p>
         <div className="lp-cta-row lp-rise lp-d3">
-          <button type="button" className="lp-btn lp-btn-dark" onClick={onSignIn}>Open your workspace <Arrow /></button>
+          <button type="button" className="lp-btn lp-btn-dark" onClick={onSignUp}>Get started <Arrow /></button>
           <a className="lp-btn lp-btn-light" href="#how">See how it works</a>
         </div>
         <ul className="lp-chips lp-rise lp-d4">
@@ -134,7 +126,7 @@ function HeroMock() {
         <div className="lp-track"><div className="lp-fill" /></div>
       </div>
       <div className="lp-say lp-bob2">
-        <div className="lp-say-head"><span className="lp-dot"><Sparkle size={16} fill="#0d0a10" /></span><b>Strivelens AI</b></div>
+        <div className="lp-say-head"><span className="lp-dot"><Sparkle size={16} fill="#0d0a10" /></span><b>StriveLens AI</b></div>
         <p>Skills detected in a listing are mentions, not necessarily requirements. Scores show compatibility, not hiring odds.</p>
       </div>
     </div>
@@ -207,7 +199,7 @@ function Trust() {
       <div className="lp-chat" aria-label="Example conversation">
         <div className="lp-chat-head">
           <span className="lp-dot"><Sparkle size={18} fill="#3b2f7a" /></span>
-          <div><b>Strivelens AI</b><small>Grounded in your profile and job database</small></div>
+          <div><b>StriveLens AI</b><small>Grounded in your profile and job database</small></div>
         </div>
         <div className="lp-msg-user">Recommend 2 live software engineering internships matching my resume.</div>
         <div className="lp-msg-ai">
@@ -220,17 +212,17 @@ function Trust() {
   );
 }
 
-function Final({onSignIn}) {
+function Final({onSignIn, onSignUp}) {
   return (
     <section id="cta" className="lp-final">
       <div className="lp-orb lp-orb-a" aria-hidden="true" />
       <div className="lp-orb lp-orb-b" aria-hidden="true" />
       <div className="lp-eyebrow">YOUR CAREER, IN FOCUS</div>
       <h2>Ready to see your next step clearly?</h2>
-      <p>Sign in with the account assigned to you and upload your resume to get started.</p>
+      <p>Create an account or sign in, then upload your resume to get started.</p>
       <div className="lp-cta-row">
-        <button type="button" className="lp-btn lp-btn-mint" onClick={onSignIn}>Sign in to Strivelens <Arrow color="#0d0a10" /></button>
-        <a className="lp-btn lp-btn-ghost" href="/privacy.html" target="_blank" rel="noreferrer">Privacy and demo terms</a>
+        <button type="button" className="lp-btn lp-btn-mint" onClick={onSignUp}>Sign up <Arrow color="#0d0a10" /></button>
+        <button type="button" className="lp-btn lp-btn-ghost" onClick={onSignIn}>Sign in</button>
       </div>
     </section>
   );
@@ -239,24 +231,24 @@ function Final({onSignIn}) {
 function Footer() {
   return (
     <footer className="lp-footer">
-      <a className="lp-brand" href="#top"><Logo small /><b>Strivelens</b></a>
-      <span>Strivelens • Your career, in focus.</span>
+      <a className="lp-brand" href="#top" aria-label="StriveLens home"><img className="lp-logo-img lp-logo-img-sm" src="/strivelens-logo.png" alt="StriveLens" /></a>
+      <span>StriveLens • Your career, in focus.</span>
       <a href="/privacy.html" target="_blank" rel="noreferrer">Privacy and demo terms</a>
     </footer>
   );
 }
 
-export default function Landing({onSignIn}) {
+export default function Landing({onSignIn, onSignUp}) {
   return (
     <div className="lp" id="top">
-      <Header onSignIn={onSignIn} />
+      <Header onSignIn={onSignIn} onSignUp={onSignUp} />
       <main style={{display: 'flex', flexDirection: 'column', gap: 16}}>
-        <Hero onSignIn={onSignIn} />
+        <Hero onSignUp={onSignUp} />
         <Facts />
         <Features />
         <How />
         <Trust />
-        <Final onSignIn={onSignIn} />
+        <Final onSignIn={onSignIn} onSignUp={onSignUp} />
       </main>
       <Footer />
     </div>

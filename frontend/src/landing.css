@@ -1,4 +1,4 @@
-/* Strivelens landing page. Every rule is prefixed .lp- so it cannot affect the app shell. */
+/* StriveLens landing page. Every rule is prefixed .lp- so it cannot affect the app shell. */
 :root:has(.lp) { scroll-behavior: smooth; }
 
 .lp {
@@ -69,8 +69,10 @@
 .lp-links { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .lp-links a { padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--lp-soft); text-decoration: none; transition: background .15s ease; }
 .lp-links a:hover { background: var(--lp-beige); color: var(--lp-ink); }
-.lp-links .lp-btn { margin-left: 8px; padding: 12px 22px; font-size: 14px; color: #fff; }
-.lp-links .lp-btn:hover { background: #2a2430; color: #fff; }
+.lp-links .lp-btn { margin-left: 8px; padding: 12px 22px; font-size: 14px; }
+.lp-links .lp-btn-dark, .lp-links .lp-btn-dark:hover { color: #fff; }
+.lp-links .lp-btn-light { color: var(--lp-ink); background: #fff; border-color: #cbbcb4; }
+.lp-links .lp-btn-light:hover { color: var(--lp-ink); background: var(--lp-beige); border-color: #b9a79e; }
 
 /* ---------- hero ---------- */
 .lp-hero { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; gap: 48px; padding: 72px 64px; background: var(--lp-lav); border-radius: 44px; }
@@ -194,3 +196,10 @@
   .lp *, .lp *::before, .lp *::after { animation: none !important; transition: none !important; }
   :root:has(.lp) { scroll-behavior: auto; }
 }
+
+/* ---------- logo image ---------- */
+.lp-logo-img { display: block; height: 44px; width: auto; }
+.lp-logo-img-sm { height: 38px; }
+
+.lp-links .lp-btn-sm { padding: 11px 20px; font-size: 14px; margin-left: 8px; }
+.lp-links .lp-btn-dark { margin-left: 0; }
