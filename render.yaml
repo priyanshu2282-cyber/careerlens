@@ -27,7 +27,7 @@ services:
       - key: ACCESS_TOKEN_EXPIRE_MINUTES
         value: "30"
       - key: ALLOW_REGISTRATION
-        value: "false"
+        value: "true"
       - key: SYNTHETIC_RESUMES_ONLY
         value: "true"
       - key: GROQ_API_KEY
