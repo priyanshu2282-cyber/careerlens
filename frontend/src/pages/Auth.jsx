@@ -2,12 +2,28 @@ import React, { useEffect, useState } from 'react';
 import { request } from '../api.js';
 import useTask from '../hooks/useTask.js';
 import Brand from '../components/Brand.jsx';
-import { ErrorBox } from '../components/common.jsx';
+
+const CREDENTIALS_MESSAGE = 'Check your email and password, then try again.';
+const TOO_MANY_MESSAGE = 'Too many attempts. Please wait a minute and try again.';
+
+function FieldError({ message }) {
+  if (!message) return null;
+  return (
+    <p className="field-error" role="alert">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5h.01" />
+      </svg>
+      <span>{message}</span>
+    </p>
+  );
+}
 
 export default function Auth({ onLogin, onBack, mode }) {
   const [register, setRegister] = useState(mode === 'register');
   const [signup, setSignup] = useState('loading');
   const [attempt, setAttempt] = useState(0);
+  const [invalid, setInvalid] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -35,7 +51,15 @@ export default function Auth({ onLogin, onBack, mode }) {
   function switchMode() {
     setRegister(!register);
     setPassword('');
+    setInvalid(false);
     task.setError('');
+  }
+
+  function edit(setter) {
+    return event => {
+      setter(event.target.value);
+      if (invalid) setInvalid(false);
+    };
   }
 
   // Allow the form to open immediately. Only the server can enable registration.
@@ -56,7 +80,17 @@ export default function Auth({ onLogin, onBack, mode }) {
           return;
         }
       }
-      const result = await request('/auth/login', { method: 'POST', body: { email, password } });
+      let result;
+      try {
+        result = await request('/auth/login', { method: 'POST', body: { email, password } });
+      } catch (error) {
+        if (error.status === 401) {
+          setInvalid(true);
+          throw new Error(CREDENTIALS_MESSAGE);
+        }
+        if (error.status === 429) throw new Error(TOO_MANY_MESSAGE);
+        throw error;
+      }
       await onLogin(result.access_token);
     });
   }
@@ -94,14 +128,14 @@ export default function Auth({ onLogin, onBack, mode }) {
               )}
               <label>Email
                 <input required type="email" value={email}
-                  onChange={e => setEmail(e.target.value)} autoComplete="email" />
+                  onChange={edit(setEmail)} autoComplete="email" aria-invalid={invalid || undefined} />
               </label>
               <label>Password
                 <input required type="password" minLength={register ? 8 : 1} maxLength={128}
-                  value={password} onChange={e => setPassword(e.target.value)}
+                  value={password} onChange={edit(setPassword)} aria-invalid={invalid || undefined}
                   autoComplete={register ? 'new-password' : 'current-password'} />
               </label>
-              <ErrorBox error={task.error} />
+              <FieldError message={task.error} />
               <button type="submit" className="primary wide" disabled={task.busy || signupBlocked}>
                 {task.busy ? 'Connecting… the server may be waking up' : register ? 'Create account' : 'Sign in'}
               </button>

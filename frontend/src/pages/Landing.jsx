@@ -1,5 +1,6 @@
 import React from 'react';
 import '../landing.css';
+import BrandLogo from '../components/BrandLogo.jsx';
 
 const Sparkle = ({size = 12, fill = '#fff'}) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill={fill}>
@@ -70,7 +71,7 @@ function Header({onSignIn, onSignUp}) {
   return (
     <header className="lp-header lp-rise">
       <a className="lp-brand" href="#top" aria-label="StriveLens home">
-        <img className="lp-logo-img" src="/strivelens-logo.png" alt="StriveLens, career intelligence" />
+        <BrandLogo className="lp-logo-img" />
       </a>
       <nav className="lp-links" aria-label="Primary" style={{flexDirection: 'row'}}>
         <a href="#features">Features</a>
@@ -231,7 +232,7 @@ function Final({onSignIn, onSignUp}) {
 function Footer() {
   return (
     <footer className="lp-footer">
-      <a className="lp-brand" href="#top" aria-label="StriveLens home"><img className="lp-logo-img lp-logo-img-sm" src="/strivelens-logo.png" alt="StriveLens" /></a>
+      <a className="lp-brand" href="#top" aria-label="StriveLens home"><BrandLogo className="lp-logo-img lp-logo-img-sm" /></a>
       <span>StriveLens • Your career, in focus.</span>
       <a href="/privacy.html" target="_blank" rel="noreferrer">Privacy and demo terms</a>
     </footer>

@@ -1,5 +1,5 @@
 /* =====================================================================
-   Strivelens theme: mint canvas, cream surfaces, pastel cards, black pill accents.
+   StriveLens theme: mint canvas, cream surfaces, pastel cards, black pill accents.
    Only this file changes the look. Class names are the same as before.
    ===================================================================== */
 
@@ -1403,4 +1403,60 @@ details p {
   .sectiontitle h2 {
     font-size: 18px;
   }
+}
+/* ------------------------------------------------------- logo image */
+.brand-logo {
+  display: block;
+  height: 54px;
+  width: auto;
+  max-width: 100%;
+}
+
+.shell aside .brand-logo {
+  margin: 0 0 38px 8px;
+  height: 50px;
+}
+
+/* ------------------------------------------------ sign-in error state */
+input[aria-invalid='true']:not([type='checkbox']) {
+  border-color: #c0505a;
+  box-shadow: 0 0 0 3px rgba(192, 80, 90, 0.12);
+}
+
+.field-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  color: #a8434b;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.field-error svg {
+  flex: none;
+}
+
+/* text fallback when the logo image is unavailable */
+.brand-fallback {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: -0.04em;
+  color: #0d0a10;
+  height: auto !important;
+}
+.brand-fallback-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #0d0a10;
+  color: #d5d0fa;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-style: italic;
 }

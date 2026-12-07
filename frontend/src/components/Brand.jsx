@@ -1,2 +1,3 @@
 import React from 'react';
-export default function Brand(){return <div className="brand"><span className="logo">C<span>✦</span></span><div>Strivelens<small>CAREER INTELLIGENCE</small></div></div>}
+import BrandLogo from './BrandLogo.jsx';
+export default function Brand({height}){return <BrandLogo className="brand-logo" height={height}/>}
